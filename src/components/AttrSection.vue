@@ -1,15 +1,22 @@
 <template>
   <section class="spm-section" :class="{ 'spm-section--collapsed': !open }">
-    <header class="spm-section__header" :title="tooltip || title" @click="toggle">
-      <span class="spm-section__chevron" :class="{ 'is-open': open }">
-        <svg class="spm-icon" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
-      </span>
-      <span class="spm-section__title">{{ title }}</span>
-      <span v-if="typeof count === 'number'" class="spm-section__count">{{ count }}</span>
-      <span v-if="$slots['header-actions']" class="spm-section__actions" @click.stop>
-        <slot name="header-actions" />
-      </span>
-    </header>
+    <div class="spm-section__sticky-header">
+      <header class="spm-section__header" :title="tooltip || title" @click="toggle">
+        <span class="spm-section__chevron" :class="{ 'is-open': open }">
+          <svg class="spm-icon" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </span>
+        <span class="spm-section__title">{{ title }}</span>
+        <span v-if="typeof count === 'number'" class="spm-section__count">{{ count }}</span>
+        <span v-if="$slots['header-actions']" class="spm-section__actions" @click.stop>
+          <slot name="header-actions" />
+        </span>
+      </header>
+      <div v-if="open && ($slots.sticky || $slots['sticky-bar'])" class="spm-section__sticky-bar">
+        <slot name="sticky">
+          <slot name="sticky-bar" />
+        </slot>
+      </div>
+    </div>
     <div v-show="open" class="spm-section__body">
       <slot />
     </div>

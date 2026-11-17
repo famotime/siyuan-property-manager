@@ -6,27 +6,29 @@
     storage-key="stats-doc"
     :default-open="false"
   >
-    <div class="spm-stats__filter-bar">
-      <div class="spm-stats__filter-input-wrap">
-        <svg class="spm-icon spm-stats__filter-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <input
-          v-model="attrNameFilter"
-          type="text"
-          class="b3-text-field spm-stats__filter-input"
-          :placeholder="t('filterAttrNamePlaceholder')"
-          @keydown.escape="attrNameFilter = ''"
-        >
-        <button
-          v-if="attrNameFilter"
-          class="spm-stats__filter-clear"
-          type="button"
-          :title="t('clear')"
-          @click="attrNameFilter = ''"
-        >
-          <svg class="spm-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
+    <template #sticky>
+      <div class="spm-stats__filter-bar">
+        <div class="spm-stats__filter-input-wrap">
+          <svg class="spm-icon spm-stats__filter-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input
+            v-model="attrNameFilter"
+            type="text"
+            class="b3-text-field spm-stats__filter-input"
+            :placeholder="t('filterAttrNamePlaceholder')"
+            @keydown.escape="attrNameFilter = ''"
+          >
+          <button
+            v-if="attrNameFilter"
+            class="spm-stats__filter-clear"
+            type="button"
+            :title="t('clear')"
+            @click="attrNameFilter = ''"
+          >
+            <svg class="spm-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
       </div>
-    </div>
+    </template>
 
     <div v-if="loading" class="spm-stats__empty">{{ t('loading') }}</div>
     <div v-else-if="blocks.length === 0" class="spm-stats__empty">{{ t('noCustomBlocks') }}</div>
