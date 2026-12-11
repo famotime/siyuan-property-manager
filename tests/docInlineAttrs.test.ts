@@ -1,9 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  buildHostAlignmentSignature,
   DOC_INLINE_ATTRS_HOST_CLASS,
+  DOC_INLINE_ATTRS_OBSERVED_ATTRIBUTES,
   getDocInlineAttrsInitialExpanded,
+  isLayoutAttributeMutation,
   isRelevantDocInlineMutation,
+  resolveDirectMountElements,
   resolveDocInlineAttrsMountPlan,
 } from '../src/utils/docInlineAttrs.ts'
 
@@ -81,4 +85,93 @@ test('document inline attrs require both title and body so the panel stays above
     }),
     null,
   )
+})
+
+interface MockInlineElement {
+  classList: { contains: (cls: string) => boolean }
+  children: MockInlineElement[]
+}
+
+function mockEl(classes: string[], children: MockInlineElement[] = []): MockInlineElement {
+  return {
+    classList: { contains: (cls: string) => classes.includes(cls) },
+    children,
+  }
+}
+
+test('resolveDirectMountElements skips nested rich-title wysiwyg and matches direct document body', () => {
+  const richTitleWysiwyg = mockEl(['protyle-wysiwyg'])
+  const richTitleContent = mockEl(['protyle-content'], [richTitleWysiwyg])
+  const richTitleProtyle = mockEl(['protyle-title__rich', 'protyle', 'protyle-lite-fragment'], [richTitleContent])
+  const title = mockEl(['protyle-title'], [richTitleProtyle])
+  const top = mockEl(['protyle-top'], [title])
+  const outerWysiwyg = mockEl(['protyle-wysiwyg'])
+  const outerContent = mockEl(['protyle-content'], [top, outerWysiwyg])
+  const outerProtyle = mockEl(['protyle'], [outerContent])
+
+  const resolved = resolveDirectMountElements(outerProtyle)
+  assert.ok(resolved)
+  assert.equal(resolved.content, outerContent)
+  assert.equal(resolved.title, title)
+  assert.equal(resolved.body, outerWysiwyg)
+  assert.notEqual(resolved.body, richTitleWysiwyg)
+
+  // 内层富文本标题自身也带 .protyle，但没有直接标题节点，不应挂载内嵌面板
+  assert.equal(resolveDirectMountElements(richTitleProtyle), null)
+})
+
+test('resolveDirectMountElements supports title placed directly under protyle-content', () => {
+  const title = mockEl(['protyle-title'])
+  const body = mockEl(['protyle-wysiwyg'])
+  const content = mockEl(['protyle-content'], [title, body])
+  const protyle = mockEl(['protyle'], [content])
+
+  const resolved = resolveDirectMountElements(protyle)
+  assert.ok(resolved)
+  assert.equal(resolved.title, title)
+  assert.equal(resolved.body, body)
+})
+
+test('layout attribute mutations are observed and identified separately from childList refreshes', () => {
+  assert.ok(DOC_INLINE_ATTRS_OBSERVED_ATTRIBUTES.includes('data-fullwidth'))
+  assert.ok(DOC_INLINE_ATTRS_OBSERVED_ATTRIBUTES.includes('data-padding-mode'))
+
+  const fullwidthMutation = {
+    type: 'attributes',
+    attributeName: 'data-fullwidth',
+    target: null,
+  } as unknown as MutationRecord
+  const paddingMutation = {
+    type: 'attributes',
+    attributeName: 'data-padding-mode',
+    target: null,
+  } as unknown as MutationRecord
+  const docIdMutation = {
+    type: 'attributes',
+    attributeName: 'data-doc-id',
+    target: null,
+  } as unknown as MutationRecord
+
+  assert.equal(isLayoutAttributeMutation(fullwidthMutation), true)
+  assert.equal(isLayoutAttributeMutation(paddingMutation), true)
+  assert.equal(isLayoutAttributeMutation(docIdMutation), false)
+  assert.equal(isRelevantDocInlineMutation(fullwidthMutation), true)
+})
+
+test('buildHostAlignmentSignature reflects any horizontal layout metric change', () => {
+  const base = buildHostAlignmentSignature({
+    maxWidth: 'none',
+    paddingLeft: '96px',
+    paddingRight: '96px',
+    marginLeft: '0px',
+    marginRight: '0px',
+  })
+  const responsive = buildHostAlignmentSignature({
+    maxWidth: 'none',
+    paddingLeft: '280px',
+    paddingRight: '280px',
+    marginLeft: '0px',
+    marginRight: '0px',
+  })
+  assert.notEqual(base, responsive)
 })
